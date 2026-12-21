@@ -1,7 +1,7 @@
 {
 	"required": true,
 	"package": "net.y9.chattogles.mixin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "JAVA_25",
 	"mixins": [],
 	"injectors": {
 		"defaultRequire": 1

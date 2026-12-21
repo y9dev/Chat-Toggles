@@ -1,7 +1,7 @@
 package net.y9.chattogles.client.mixin;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.StringWidget;
@@ -110,8 +110,8 @@ public class ChatScreenMixin extends Screen {
         chattoggles$updatePreview();
     }
 
-    @Inject(method = "render", at = @At("HEAD"))
-    public void renderPreview(GuiGraphics guiGraphics, int i, int j, float f, CallbackInfo ci) {
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    public void extractPreview(GuiGraphicsExtractor guiGraphics, int i, int j, float f, CallbackInfo ci) {
         Toggle toggle = ToggleState.getCurrentToggle();
         boolean shouldRender = ToggleState.isPreviewEnabled();
 
@@ -122,7 +122,7 @@ public class ChatScreenMixin extends Screen {
         }
 
         if (shouldRender && !commandSuggestions.isVisible()) {
-            preview.render(guiGraphics, i, j, f);
+            preview.extractRenderState(guiGraphics, i, j, f);
         }
     }
 }

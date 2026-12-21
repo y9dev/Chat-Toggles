@@ -7,7 +7,7 @@ import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -16,7 +16,6 @@ import net.minecraft.resources.Identifier;
 import net.y9.chattogles.client.config.ToggleState;
 import net.y9.chattogles.client.config.TogglesConfig;
 import net.y9.chattogles.client.utils.Toggle;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,13 +31,8 @@ public class ChatTogglesClient implements ClientModInitializer {
 
     private static final ConfigEntryBuilder ENTRY_BUILDER = ConfigEntryBuilder.create();
 
-    private final KeyMapping controlKey = KeyBindingHelper.registerKeyBinding(
-            new KeyMapping(
-                    "chattoggles.key.toggles_control",
-                    InputConstants.Type.KEYSYM,
-                    GLFW.GLFW_KEY_X,
-                    CATEGORY
-            )
+    private final KeyMapping controlKey = KeyMappingHelper.registerKeyMapping(
+            new KeyMapping("chattoggles.key.toggles_control", InputConstants.KEY_X, CATEGORY)
     );
     private final boolean[] previousKeys = new boolean[TogglesConfig.MAX_TOGGLES];
 
@@ -66,11 +60,9 @@ public class ChatTogglesClient implements ClientModInitializer {
     }
 
     private void handleControlKey(Minecraft client) {
-        if (client.screen != null || client.player == null) {
+        if (client.gui.screen() != null || client.player == null) {
             return;
         }
-
-        long window = client.getWindow().handle();
 
         if (!controlKey.isDown()) {
             Arrays.fill(previousKeys, false);
@@ -78,8 +70,8 @@ public class ChatTogglesClient implements ClientModInitializer {
         }
 
         for (int i = 0; i < Math.min(ToggleState.getToggles().size(), TogglesConfig.MAX_TOGGLES); i++) {
-            int key = GLFW.GLFW_KEY_1 + i;
-            boolean pressed = GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
+            // 26.x polls the SDL keyboard state, where KEY_1..KEY_9 are consecutive scancodes.
+            boolean pressed = InputConstants.isKeyDown(InputConstants.KEY_1 + i);
 
             if (pressed && !previousKeys[i]) {
                 Toggle toggle = ToggleState.getToggles().get(i);
@@ -92,16 +84,16 @@ public class ChatTogglesClient implements ClientModInitializer {
                 ToggleState.setCurrentToggle(toggle);
 
                 if (shouldOpenChat) {
-                    client.setScreen(new ChatScreen("", false));
+                    client.gui.setScreen(new ChatScreen("", false));
                     return;
                 }
 
                 if (toggle.chatPreset.isEmpty()) {
-                    client.player.displayClientMessage(Component.translatable("chattoggles.toggle.selected_default"), true);
+                    client.player.sendOverlayMessage(Component.translatable("chattoggles.toggle.selected_default"));
                     return;
                 }
 
-                client.player.displayClientMessage(Component.translatable("chattoggles.toggle.selected", toggle.name), true);
+                client.player.sendOverlayMessage(Component.translatable("chattoggles.toggle.selected", toggle.name));
             }
 
             previousKeys[i] = pressed;
