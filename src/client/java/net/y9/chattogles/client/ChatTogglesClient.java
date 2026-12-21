@@ -2,7 +2,6 @@ package net.y9.chattogles.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import me.shedaniel.autoconfig.AutoConfig;
-import me.shedaniel.autoconfig.AutoConfigClient;
 import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
 import net.fabricmc.api.ClientModInitializer;
@@ -12,7 +11,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.y9.chattogles.client.config.ToggleState;
 import net.y9.chattogles.client.config.TogglesConfig;
 import net.y9.chattogles.client.utils.Toggle;
@@ -28,7 +27,7 @@ public class ChatTogglesClient implements ClientModInitializer {
     public static final String MOD_ID = "chattoggles";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "general"));
+    KeyMapping.Category CATEGORY = KeyMapping.Category.register(ResourceLocation.fromNamespaceAndPath(MOD_ID, "general"));
 
     private static final ConfigEntryBuilder ENTRY_BUILDER = ConfigEntryBuilder.create();
 
@@ -46,7 +45,7 @@ public class ChatTogglesClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientTickEvents.START_CLIENT_TICK.register(this::handleControlKey);
 
-        AutoConfigClient.getGuiRegistry(TogglesConfig.class).registerTypeProvider((i18n, field, config, defaults, guiProvider) -> {
+        AutoConfig.getGuiRegistry(TogglesConfig.class).registerTypeProvider((i18n, field, config, defaults, guiProvider) -> {
             return Collections.singletonList(ENTRY_BUILDER.startSubCategory(
                     Component.literal(((Toggle)config).name), guiProvider.getAndTransform(i18n, field, config, defaults, guiProvider)
             ).setExpanded(false).build());
