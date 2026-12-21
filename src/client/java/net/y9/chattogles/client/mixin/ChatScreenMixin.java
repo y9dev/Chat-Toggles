@@ -111,7 +111,7 @@ public class ChatScreenMixin extends Screen {
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    public void extractPreview(GuiGraphicsExtractor guiGraphics, int i, int j, float f, CallbackInfo ci) {
+    public void extractPreview(GuiGraphicsExtractor guiGraphics, CallbackInfo ci) {
         Toggle toggle = ToggleState.getCurrentToggle();
         boolean shouldRender = ToggleState.isPreviewEnabled();
 
@@ -122,7 +122,7 @@ public class ChatScreenMixin extends Screen {
         }
 
         if (shouldRender && !commandSuggestions.isVisible()) {
-            preview.extractRenderState(guiGraphics, i, j, f);
+            preview.extractRenderState(guiGraphics);
         }
     }
 }
