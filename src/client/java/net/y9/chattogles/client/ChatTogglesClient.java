@@ -40,7 +40,7 @@ public class ChatTogglesClient implements ClientModInitializer {
                     CATEGORY
             )
     );
-    private final boolean[] previousKeys = new boolean[9];
+    private final boolean[] previousKeys = new boolean[TogglesConfig.MAX_TOGGLES];
 
     @Override
     public void onInitializeClient() {
@@ -54,10 +54,8 @@ public class ChatTogglesClient implements ClientModInitializer {
 
         AutoConfig.register(TogglesConfig.class, GsonConfigSerializer::new);
 
-        Toggle toggle = ToggleState.getToggles().getFirst();
-
-        if (toggle != null) {
-            ToggleState.setCurrentToggle(toggle);
+        if (!ToggleState.getToggles().isEmpty()) {
+            ToggleState.setCurrentToggle(ToggleState.getToggles().getFirst());
         }
 
         LOGGER.info("Chat Toggles reporting for duty. (it is initialized)");
@@ -79,7 +77,7 @@ public class ChatTogglesClient implements ClientModInitializer {
             return;
         }
 
-        for (int i = 0; i < ToggleState.getToggles().size(); i++) {
+        for (int i = 0; i < Math.min(ToggleState.getToggles().size(), TogglesConfig.MAX_TOGGLES); i++) {
             int key = GLFW.GLFW_KEY_1 + i;
             boolean pressed = GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
 
@@ -103,7 +101,7 @@ public class ChatTogglesClient implements ClientModInitializer {
                     return;
                 }
 
-                client.player.displayClientMessage(Component.literal(String.format(Component.translatable("chattoggles.toggle.selected").getString(), toggle.name)), true);
+                client.player.displayClientMessage(Component.translatable("chattoggles.toggle.selected", toggle.name), true);
             }
 
             previousKeys[i] = pressed;

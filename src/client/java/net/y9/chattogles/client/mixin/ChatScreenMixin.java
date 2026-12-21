@@ -1,6 +1,5 @@
 package net.y9.chattogles.client.mixin;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.CommandSuggestions;
@@ -41,15 +40,12 @@ public class ChatScreenMixin extends Screen {
     @ModifyVariable(method = "handleChatInput", at = @At("HEAD"), argsOnly = true)
     public String modifyChatInput(String string) {
         Toggle toggle = ToggleState.getCurrentToggle();
-        boolean shouldModify = ToggleState.isEnabled();
 
-        if (toggle == null || !toggle.enabled || string.startsWith("/") || string.isEmpty()) shouldModify = false;
-
-        if (shouldModify) {
-            return ToggleState.getCurrentToggle().chatPreset.trim() + " " + string;
+        if (!ToggleState.isEnabled() || toggle == null || !toggle.enabled || string.startsWith("/") || string.isEmpty()) {
+            return string;
         }
 
-        return string;
+        return chattoggles$withPrefix(toggle, string);
     }
 
     @ModifyArg(method = "handleChatInput", at =
@@ -58,17 +54,28 @@ public class ChatScreenMixin extends Screen {
             target = "Lnet/minecraft/client/gui/components/ChatComponent;addRecentChat(Ljava/lang/String;)V")
     )
     public String modifyRecentChat(String string) {
-        if (ToggleState.getCurrentToggle() == null) {
+        Toggle toggle = ToggleState.getCurrentToggle();
+
+        if (toggle == null || !toggle.enabled || !ToggleState.isEnabled()) {
             return string;
         }
 
-        String[] msg = string.split(ToggleState.getCurrentToggle().chatPreset);
+        // Keep the history free of the prefix so recalling a message does not stack prefixes.
+        String prefix = toggle.chatPreset.trim();
+        String head = prefix + " ";
 
-        if (msg.length < 2) {
-            return string;
+        if (!prefix.isEmpty() && string.startsWith(head)) {
+            return string.substring(head.length());
         }
 
-        return msg[1].trim();
+        return string;
+    }
+
+    @Unique
+    private static String chattoggles$withPrefix(Toggle toggle, String text) {
+        String prefix = toggle.chatPreset.trim();
+
+        return prefix.isEmpty() ? text : prefix + " " + text;
     }
 
     @Unique
@@ -76,43 +83,31 @@ public class ChatScreenMixin extends Screen {
         return component.setStyle(Style.EMPTY.withItalic(true).withColor(0xD3D3D3));
     }
 
-    @Inject(method = "onEdited", at = @At("RETURN"))
-    public void editPreviewText(String string, CallbackInfo ci) {
-        Toggle toggle = ToggleState.getCurrentToggle();
-
-        if (toggle == null) {
-            preview.setMessage(formatPreview(Component.literal(input.getValue())));
+    @Unique
+    private void chattoggles$updatePreview() {
+        // onEdited can fire from init() before the preview widget exists.
+        if (preview == null || input == null) {
             return;
         }
 
-        if (string.startsWith("/")) {
-            preview.setMessage(formatPreview(Component.literal(input.getValue())));
-        } else {
-            preview.setMessage(formatPreview(Component.literal(toggle.chatPreset.trim() + " " + input.getValue())));
-        }
+        Toggle toggle = ToggleState.getCurrentToggle();
+        String value = input.getValue();
+        String text = toggle == null || value.startsWith("/") ? value : chattoggles$withPrefix(toggle, value);
 
+        preview.setMessage(formatPreview(Component.literal(text)));
+        preview.setX(input.getX() + 10 + font.width(value));
+        preview.setY(input.getY());
+    }
+
+    @Inject(method = "onEdited", at = @At("RETURN"))
+    public void editPreviewText(String string, CallbackInfo ci) {
+        chattoggles$updatePreview();
     }
 
     @Inject(method = "init", at = @At("TAIL"))
     public void initPreview(CallbackInfo ci) {
-        Font font = Minecraft.getInstance().fontFilterFishy;
-        Toggle toggle = ToggleState.getCurrentToggle();
-
-        preview = new StringWidget(Component.empty(), Minecraft.getInstance().fontFilterFishy);
-
-        preview.setX(input.getX() + 10 + font.width(input.getValue()));
-        preview.setY(input.getY());
-
-        if (toggle == null) {
-            preview.setMessage(formatPreview(Component.literal(input.getValue())));
-            return;
-        }
-
-        if (input.getValue().startsWith("/")) {
-            preview.setMessage(formatPreview(Component.literal(input.getValue())));
-        } else {
-            preview.setMessage(formatPreview(Component.literal(toggle.chatPreset.trim() + " " + input.getValue())));
-        }
+        preview = new StringWidget(Component.empty(), font);
+        chattoggles$updatePreview();
     }
 
     @Inject(method = "render", at = @At("HEAD"))
@@ -120,14 +115,14 @@ public class ChatScreenMixin extends Screen {
         Toggle toggle = ToggleState.getCurrentToggle();
         boolean shouldRender = ToggleState.isPreviewEnabled();
 
-        if (input.getValue().isEmpty() || toggle == null || !toggle.enabled) shouldRender = false;
+        if (preview == null || input.getValue().isEmpty() || toggle == null || !toggle.enabled) shouldRender = false;
 
-
-        if (!commandSuggestions.isVisible() && shouldRender) {
-            preview.render(guiGraphics, i, j, f);
+        if (preview != null) {
+            chattoggles$updatePreview();
         }
 
-        preview.setX(input.getX() + 10 + font.width(input.getValue()));
-        preview.setY(input.getY());
+        if (shouldRender && !commandSuggestions.isVisible()) {
+            preview.render(guiGraphics, i, j, f);
+        }
     }
 }
